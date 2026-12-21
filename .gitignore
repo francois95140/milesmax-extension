@@ -5,3 +5,6 @@ __pycache__/
 *.mov
 *.mp4
 captures/
+
+# Offres relevées dans l'appli Revolut : gardées en local, jamais publiées
+offres.json
