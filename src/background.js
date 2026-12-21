@@ -23,6 +23,25 @@ async function computeFor(signals, extra = {}) {
   return { ...result, amexStatus, signals, settings };
 }
 
+// Ce que la bulle affiche sur la page : la carte conseillée et, s'il y en a une, l'offre du site.
+function offerLabel(card, offer) {
+  if (offer.rates && offer.rates[card.id] != null) return `${offer.rates[card.id]} pts/€`;
+  if (offer.multiplier != null) return `×${offer.multiplier}`;
+  if (offer.bonusPoints != null) return `+${offer.bonusPoints}`;
+  if (offer.cashback) return offer.cashback.fixedEur != null ? `${offer.cashback.fixedEur} €` : `${Math.round(offer.cashback.percent * 100)} %`;
+  return "offre";
+}
+function noticeFor(r, signals) {
+  const b = r.best;
+  const withOffer = b.offer ? b : r.ranked.find((x) => x.offer);
+  const o = withOffer && withOffer.offer;
+  return {
+    name: b.card.name, issuer: b.card.issuer, miles: b.miles, isCheckout: !!signals.isCheckout,
+    feeWarning: b.feeEur > 0 ? `${b.feeEur.toFixed(2).replace(".", ",")} € de frais de change avec cette carte.` : null,
+    offer: o ? { label: offerLabel(withOffer.card, o), via: o.via, issuer: o.issuer, merchant: o.merchant, endDate: o.endDate || null } : null,
+  };
+}
+
 async function updateBadge(tabId) {
   const signals = tabState.get(tabId);
   if (!signals) return chrome.action.setBadgeText({ tabId, text: "" });
@@ -41,14 +60,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       tabState.set(sender.tab.id, signals);
       await updateBadge(sender.tab.id);
       const r = await computeFor(signals);
-      sendResponse({
-        showToast: r.settings.showToast && !!r.best && (signals.isCheckout || !!r.best.offer),
-        best: r.best && {
-          name: r.best.card.name, issuer: r.best.card.issuer, miles: r.best.miles,
-          cashbackEur: r.best.cashbackEur, offer: r.best.offer && r.best.offer.merchant,
-        },
-        warning: r.warning,
-      });
+      sendResponse({ notice: r.settings.showToast && r.best ? noticeFor(r, signals) : null });
     } else if (msg.type === "getTabResult") {
       const signals = tabState.get(msg.tabId) || { host: hostOf(msg.url), currency: "EUR", amexSeen: false, isCheckout: false };
       sendResponse(await computeFor(signals, msg.extra || {}));
