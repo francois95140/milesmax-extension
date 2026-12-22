@@ -1,11 +1,11 @@
 {
   "name": "milesmax",
-  "version": "0.6.2",
+  "version": "0.7.0",
   "private": true,
   "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
   "description": "Extension Chrome qui indique, sur chaque site, la carte (Revolut ou Amex) qui rapporte le plus de miles.",
   "scripts": {
-    "test": "node tests/classement.test.mjs && node tests/offres-magasins.test.mjs"
+    "test": "node tests/classement.test.mjs && node tests/offres-magasins.test.mjs && node tests/sans-carte.test.mjs"
   }
 }

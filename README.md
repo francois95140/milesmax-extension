@@ -10,6 +10,11 @@ Extension Chrome qui te dit, sur chaque site marchand, quelle carte (Revolut ou 
 - Détection du bouton Revolut Pay (bonus x2 minimum).
 - Bandeau sur les pages de paiement, ajout d'offres à la main, flux d'offres distant (JSON).
 - Avertissement sur les frais de change.
+- Sans carte déclarée : comparaison de toutes les cartes, avec leur cotisation, et lien vers la plus avantageuse.
+
+## Affiliation
+
+Les boutons « Voir la carte » peuvent contenir un lien d'affiliation, défini dans `src/partners.js`. Dans ce cas, la mention « lien partenaire » s'affiche, le lien ne s'ouvre que sur un clic, et le classement n'en dépend pas.
 
 ## Installer en local
 
@@ -34,6 +39,7 @@ La base d'offres n'est pas publiée. Sans `offres.json`, l'extension fonctionne 
 manifest.json        Manifest V3
 src/engine.js        Calcul et classement (sans dépendance au navigateur, testé)
 src/cards.js         Barèmes des cartes et réglages par défaut
+src/partners.js      Liens vers les cartes (affiliation)
 src/content.js       Détection : devise, logo Amex, Revolut Pay, page de paiement
 src/background.js    Badge, flux d'offres, messages
 src/storage.js       Réglages, offres perso, offres intégrées et flux distant

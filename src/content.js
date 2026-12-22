@@ -93,11 +93,30 @@
     return "Vérifie dans l'appli si le bonus demande de passer par elle.";
   }
 
+  // Aucune carte déclarée : on présente la meilleure carte du marché pour ce site.
+  function pickRow(p, label, cls) {
+    return `<div class="pick"><div class="lbl">${label}</div>
+      <div class="miles"><b>${esc(p.name)}</b> : <b>≈ ${Number(p.miles).toLocaleString("fr-FR")} miles</b> pour 100 €</div>
+      <div class="meta">${esc(p.fee)}</div>
+      ${p.link ? `<a class="${cls}" href="${esc(p.link.url)}" target="_blank" rel="noopener noreferrer">Voir la carte${p.link.affiliate ? " (lien partenaire)" : ""}</a>` : ""}</div>`;
+  }
+  function discoveryBody(d) {
+    const x = d.discovery;
+    const aff = [x.best, x.free].some((p) => p && p.link && p.link.affiliate);
+    return `${pickRow(x.best, "Le plus de miles ici", "cta")}
+      ${x.free ? pickRow(x.free, "Sans cotisation pour commencer", "cta alt") : ""}
+      ${x.checkAmex ? `<div class="warn">Vérifie que le site accepte American Express.</div>` : ""}
+      ${d.feeWarning ? `<div class="warn">${esc(d.feeWarning)}</div>` : ""}
+      ${aff ? `<div class="meta">Lien partenaire : MilesMax peut toucher une commission. Le classement n'en dépend pas.</div>` : ""}`;
+  }
+
   function render(d, mode) {
     const off = d.offer;
     const accent = off ? COLORS.offer : COLORS[d.issuer] || COLORS.revolut;
     const chip = off ? esc(off.label) : (d.issuer === "amex" ? "AMX" : "REV");
-    const title = off
+    const title = d.discovery && !d.isCheckout
+      ? "La carte la plus avantageuse ici"
+      : off
       ? (d.isCheckout ? "Avant de payer : offre active ici" : `Offre ${off.issuer === "amex" ? "Amex" : "RevPoints"} sur ce site`)
       : "La bonne carte pour ce site";
     const until = off && off.endDate ? ` · jusqu'au ${esc(new Date(off.endDate).toLocaleDateString("fr-FR"))}` : "";
@@ -122,6 +141,12 @@
         .act { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: #ECFDF5; color: #065F46; }
         .warn { margin-top: 8px; color: #B45309; font-size: 12px; }
         .meta { margin-top: 6px; color: #6B7280; font-size: 11px; }
+        .pick + .pick { margin-top: 10px; padding-top: 10px; border-top: 1px solid #E7E8EC; }
+        .lbl { font-size: 11px; font-weight: 700; color: #6B7280; }
+        .pick .meta { margin-top: 2px; }
+        .cta { display: inline-block; margin-top: 8px; padding: 7px 12px; border-radius: 9px; background: #0B7A55; color: #fff; font-size: 12px; font-weight: 600; text-decoration: none; }
+        .cta.alt { background: #ECFDF5; color: #065F46; }
+        .cta:focus-visible { outline: 2px solid ${accent}; outline-offset: 2px; }
         .btns { display: flex; gap: 8px; padding: 0 14px 14px; }
         button { all: unset; cursor: pointer; font-size: 12px; font-weight: 600; padding: 7px 12px; border-radius: 9px; }
         .ok { background: #111418; color: #fff; } .ghost { color: #6B7280; }
@@ -147,12 +172,12 @@
             <div><div class="kicker">MilesMax</div><div class="title">${title}</div></div>
           </div>
           <div class="body">
-            <div class="miles">Paie avec ta <b>${esc(d.name)}</b> : <b>≈ ${Number(d.miles).toLocaleString("fr-FR")} miles</b> pour 100 €</div>
-            ${off ? `<div class="act">${actionText(d)}</div>` : ""}
-            ${d.feeWarning ? `<div class="warn">${esc(d.feeWarning)}</div>` : ""}
+            ${d.discovery ? discoveryBody(d) : `<div class="miles">Paie avec ta <b>${esc(d.name)}</b> : <b>≈ ${Number(d.miles).toLocaleString("fr-FR")} miles</b> pour 100 €</div>`}
+            ${off && !d.discovery ? `<div class="act">${actionText(d)}</div>` : ""}
+            ${d.feeWarning && !d.discovery ? `<div class="warn">${esc(d.feeWarning)}</div>` : ""}
             ${off ? `<div class="meta">${esc(off.merchant || hostKey)}${until} · vérifie le taux dans ton appli</div>` : ""}
           </div>
-          <div class="btns"><button class="ok" data-a="collapse">Compris</button><button class="ghost" data-a="hide">Masquer sur ce site</button></div>
+          <div class="btns"><button class="ok" data-a="${d.discovery ? "options" : "collapse"}">${d.discovery ? "J'ai déjà une carte" : "Compris"}</button><button class="ghost" data-a="hide">Masquer sur ce site</button></div>
         </div>` : `
         <button class="bubble" data-a="expand" aria-label="MilesMax : ${off ? "offre " + chip + " sur ce site" : "carte conseillée"}" title="MilesMax">${chip}${off ? "<small></small>" : ""}</button>`}
       </div>`;
@@ -167,6 +192,7 @@
       root.addEventListener("click", (e) => {
         const a = e.target.closest("[data-a]")?.dataset.a;
         if (a === "collapse") show(lastData, "bubble");
+        else if (a === "options") { chrome.runtime.sendMessage({ type: "openOptions" }); show(lastData, "bubble"); }
         else if (a === "expand") show(lastData, "card", true);
         else if (a === "hide") { setLocal("noticeHidden", hostKey, Date.now() + HIDE_MS); unmount(); }
       });

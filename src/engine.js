@@ -6,6 +6,12 @@ export function getCards(settings) {
   return (settings.ownedCards || []).map((id) => all[id]).filter(Boolean);
 }
 
+// Sans carte déclarée, on compare toutes les cartes connues (mode découverte).
+export function candidateCards(settings) {
+  const owned = getCards(settings);
+  return owned.length ? { cards: owned, discovery: false } : { cards: Object.values(CARD_PRESETS), discovery: true };
+}
+
 const cleanHost = (host) => (host || "").toLowerCase().replace(/^www\d?\./, "");
 
 function hostStartsWith(host, patterns = []) {
@@ -125,9 +131,22 @@ function scoreCard(card, ctx, settings, amount, offer) {
   };
 }
 
+export function feeLabel(card) {
+  if (card.monthlyFee == null) return "";
+  if (!card.monthlyFee) return "sans abonnement";
+  const m = card.monthlyFee.toLocaleString("fr-FR", { minimumFractionDigits: card.monthlyFee % 1 ? 2 : 0, maximumFractionDigits: 2 });
+  return card.firstYearFree ? `gratuite la 1re année, puis ${m} €/mois` : `${m} €/mois`;
+}
+
 // Classement : le plus de miles d'abord ; à égalité, le moins de frais de change.
 function byMiles(a, b) {
   return b.miles - a.miles || a.feeEur - b.feeEur || b.cashbackEur - a.cashbackEur;
+}
+
+// En découverte, à miles égaux, la carte la moins chère passe devant.
+const yearlyFee = (c) => (c.monthlyFee || 0) * 12;
+function byMilesThenCost(a, b) {
+  return b.miles - a.miles || a.feeEur - b.feeEur || yearlyFee(a.card) - yearlyFee(b.card);
 }
 
 /**
@@ -136,7 +155,8 @@ function byMiles(a, b) {
  */
 export function evaluate(settings, ctx, offers = []) {
   const amount = ctx.amountEur > 0 ? ctx.amountEur : 100;
-  const results = getCards(settings).map((card) => {
+  const { cards, discovery } = candidateCards(settings);
+  const results = cards.map((card) => {
     if (card.issuer === "amex" && ctx.amexStatus === "refused") {
       return { card, excluded: true, reason: "Amex refusée sur ce site" };
     }
@@ -151,9 +171,11 @@ export function evaluate(settings, ctx, offers = []) {
     return options.sort(byMiles)[0];
   });
 
-  const ranked = results.filter((r) => !r.excluded).sort(byMiles);
+  const ranked = results.filter((r) => !r.excluded).sort(discovery ? byMilesThenCost : byMiles);
   const excluded = results.filter((r) => r.excluded);
   const best = ranked[0] || null;
+  // En découverte : la meilleure carte sans cotisation, au moins la 1re année.
+  const bestFree = discovery ? ranked.find((r) => !r.card.monthlyFee || r.card.firstYearFree) || null : null;
 
   const warnings = [];
   if (best?.offer?.via === "revolut_pay") {
@@ -177,5 +199,5 @@ export function evaluate(settings, ctx, offers = []) {
 
   // Écart de miles avec la 2e carte.
   const deltaMiles = ranked.length > 1 ? ranked[0].miles - ranked[1].miles : null;
-  return { best, ranked, excluded, warning: warnings.join(" ") || null, warnings, amount, deltaMiles };
+  return { best, ranked, excluded, warning: warnings.join(" ") || null, warnings, amount, deltaMiles, discovery, bestFree };
 }
