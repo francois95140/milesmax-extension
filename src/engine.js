@@ -69,6 +69,7 @@ export function fxFeeRate(card, ctx, settings) {
  * { id, merchant, domains: ["nike.com"], issuer: "revolut" | "amex",
  *   rates: { revolut_ultra: 20, revolut_metal: 10 },   // points (ou miles pour les cartes à miles directs) par €
  *   multiplier: 5,                                      // ou : multiplicateur appliqué au taux de base de la formule
+ *   stacksWithBase: true,                               // par défaut : boost + taux de base ; false si le taux est déjà le total
  *   spendCapEur,                                        // dépense max qui profite du multiplicateur
  *   bonusPoints: 2000, minSpendEur: 250,                 // bonus fixe (points ou miles) dès un montant d'achat
  *   cashback: { percent, fixedEur, minSpendEur, capEur }, // affiché pour info, ne compte pas dans le classement
@@ -96,7 +97,10 @@ function scoreCard(card, ctx, settings, amount, offer) {
   if (offerUnits != null) {
     offerRate = unitToMiles(card, offerUnits, settings);
     const boosted = offer.spendCapEur ? Math.min(amount, offer.spendCapEur) : amount;
-    miles = boosted * offerRate + (amount - boosted) * base.rate;
+    // Par défaut, le boost s'ajoute au taux de base de la carte (Revolut : « RevPoints supplémentaires »).
+    // stacksWithBase: false pour une offre dont le taux affiché est déjà le total.
+    if (offer.stacksWithBase === false) miles = boosted * offerRate + (amount - boosted) * base.rate;
+    else miles = amount * base.rate + boosted * offerRate;
   }
 
   let cashbackEur = 0;
@@ -140,7 +144,7 @@ export function evaluate(settings, ctx, offers = []) {
     const extra = [];
     if (ctx.revolutPay && card.issuer === "revolut" && settings.revolutPayMultiplier > 1) {
       extra.push({ id: "auto_revolut_pay", merchant: "Revolut Pay", issuer: "revolut", domains: [ctx.host],
-        multiplier: settings.revolutPayMultiplier, via: "revolut_pay", source: "auto" });
+        multiplier: settings.revolutPayMultiplier, via: "revolut_pay", source: "auto", stacksWithBase: false });
     }
     // On garde, pour chaque carte, la meilleure option : sans offre ou avec l'une des offres actives.
     const options = [null, ...offersFor(card, ctx, offers), ...extra].map((o) => scoreCard(card, ctx, settings, amount, o));

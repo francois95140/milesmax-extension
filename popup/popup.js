@@ -27,10 +27,13 @@ for (const c of CURRENCIES) {
 function offerTag(x) {
   if (!x.offer) return "";
   const parts = [`Offre ${esc(x.offer.merchant || "")}`];
-  if (x.offer.rates && x.offer.rates[x.card.id] != null) parts.push(`${x.offer.rates[x.card.id]} pts/€`);
-  else if (x.offer.multiplier != null) {
-    const units = (x.card.pointsPerEuro ?? x.card.milesPerEuro) * x.offer.multiplier;
-    parts.push(`${units.toLocaleString("fr-FR")} pts/€`);
+  const baseUnits = x.card.pointsPerEuro ?? x.card.milesPerEuro;
+  const fmt = (n) => n.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+  let boostUnits = null;
+  if (x.offer.rates && x.offer.rates[x.card.id] != null) boostUnits = x.offer.rates[x.card.id];
+  else if (x.offer.multiplier != null) boostUnits = baseUnits * x.offer.multiplier;
+  if (boostUnits != null) {
+    parts.push(x.offer.stacksWithBase === false ? `${fmt(boostUnits)} pts/€` : `${fmt(boostUnits)} + ${fmt(baseUnits)} pts/€`);
   }
   if (x.bonusMiles) parts.push(`+${mi(x.bonusMiles)} miles bonus`);
   if (x.cashbackEur) parts.push(`${eur(x.cashbackEur)} remboursés (non compté)`);
