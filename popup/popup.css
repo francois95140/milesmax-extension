@@ -40,3 +40,8 @@ header a { text-decoration: none; color: var(--muted); font-size: 18px; }
 .offer-form input, .offer-form select { width: 150px; }
 button.primary { width: 100%; margin-top: 10px; background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
 .ranking .net small { font-weight: 500; color: var(--muted); font-size: 11px; }
+
+.cta { display: inline-block; margin-top: 8px; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; text-decoration: none; background: #fff; color: var(--ink); }
+.free { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-top: 10px; }
+.free .cta { background: #ECFDF5; color: #065F46; }
+.free small { color: var(--muted); }

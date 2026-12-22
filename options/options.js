@@ -1,13 +1,13 @@
 import { CARD_PRESETS } from "../src/cards.js";
 import { getSettings, saveSettings, getFeed, getAllOffers } from "../src/storage.js";
-import { isOfferActive } from "../src/engine.js";
+import { isOfferActive, feeLabel } from "../src/engine.js";
 
 const $ = (id) => document.getElementById(id);
 let settings = await getSettings();
 
 function describe(card) {
   if (card.milesPerEuro != null) {
-    const b = card.bonus ? ` (${card.bonus.milesPerEuro} chez AF/KLM/Transavia/Hertz)` : "";
+    const b = card.bonus ? ` (${String(card.bonus.milesPerEuro).replace(".", ",")} chez AF/KLM/Transavia/Hertz)` : "";
     return `${String(card.milesPerEuro).replace(".", ",")} mile/€${b}`;
   }
   const per = card.pointsPerEuro >= 1 ? `${card.pointsPerEuro} pt/€` : `1 pt / ${Math.round(1 / card.pointsPerEuro)} €`;
@@ -29,7 +29,7 @@ function cardCheckbox(card, container) {
   };
   label.append(cb, ` ${card.name} `);
   const small = document.createElement("small");
-  small.textContent = describe(card);
+  small.textContent = [describe(card), feeLabel(card)].filter(Boolean).join(" · ");
   label.append(small);
   container.appendChild(label);
 }

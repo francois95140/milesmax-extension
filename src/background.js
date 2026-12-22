@@ -1,4 +1,5 @@
-import { evaluate } from "./engine.js";
+import { evaluate, feeLabel } from "./engine.js";
+import { cardLink } from "./partners.js";
 import { getSettings, getAmexOverride, getAllOffers, refreshFeed } from "./storage.js";
 
 const tabState = new Map(); // tabId -> { host, currency, amexSeen, isCheckout }
@@ -35,7 +36,14 @@ function noticeFor(r, signals) {
   const b = r.best;
   const withOffer = b.offer ? b : r.ranked.find((x) => x.offer);
   const o = withOffer && withOffer.offer;
+  const pick = (x) => ({ name: x.card.name, miles: x.miles, fee: feeLabel(x.card), link: cardLink(x.card) });
+  const discovery = r.discovery ? {
+    best: pick(b),
+    free: r.bestFree && r.bestFree !== b ? pick(r.bestFree) : null,
+    checkAmex: b.card.issuer === "amex" && r.amexStatus === "unknown",
+  } : null;
   return {
+    discovery,
     name: b.card.name, issuer: b.card.issuer, miles: b.miles, isCheckout: !!signals.isCheckout,
     feeWarning: b.feeEur > 0 ? `${b.feeEur.toFixed(2).replace(".", ",")} € de frais de change avec cette carte.` : null,
     offer: o ? { label: offerLabel(withOffer.card, o), via: o.via, issuer: o.issuer, merchant: o.merchant, endDate: o.endDate || null } : null,
@@ -64,6 +72,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     } else if (msg.type === "getTabResult") {
       const signals = tabState.get(msg.tabId) || { host: hostOf(msg.url), currency: "EUR", amexSeen: false, isCheckout: false };
       sendResponse(await computeFor(signals, msg.extra || {}));
+    } else if (msg.type === "openOptions") {
+      chrome.runtime.openOptionsPage();
+      sendResponse({ ok: true });
     } else if (msg.type === "refreshBadge") {
       await updateBadge(msg.tabId);
       sendResponse({ ok: true });

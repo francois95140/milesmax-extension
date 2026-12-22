@@ -1,5 +1,6 @@
 import { setAmexOverride, getSettings, saveSettings } from "../src/storage.js";
-import { getCards } from "../src/engine.js";
+import { candidateCards, feeLabel } from "../src/engine.js";
+import { cardLink } from "../src/partners.js";
 
 const CURRENCIES = ["EUR", "USD", "GBP", "CHF", "XOF", "CAD", "JPY", "MAD", "AED", "THB", "Autre"];
 const $ = (id) => document.getElementById(id);
@@ -42,6 +43,11 @@ function offerTag(x) {
   return `<div class="tag">${parts.filter(Boolean).join(" · ")}</div>`;
 }
 
+function linkButton(card) {
+  const l = cardLink(card);
+  return l ? `<a class="cta" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">Voir la carte${l.affiliate ? " (lien partenaire)" : ""}</a>` : "";
+}
+
 async function render() {
   const extra = { amountEur: Number($("amount").value) || 100 };
   if (currencyOverride) extra.currency = currencyOverride;
@@ -55,27 +61,42 @@ async function render() {
   const w = $("winner");
   if (!r.best) {
     w.className = "winner empty";
-    w.innerHTML = `<div class="title">Aucune carte configurée</div><div class="sub">Ouvre les réglages pour ajouter tes cartes.</div>`;
+    w.innerHTML = `<div class="title">Aucune carte utilisable ici</div><div class="sub">Tes cartes sont refusées sur ce site.</div>`;
   } else {
     const b = r.best;
     w.className = "winner " + b.card.issuer + (b.offer ? " has-offer" : "");
     w.innerHTML = `
-      <div class="kicker">Paie avec</div>
+      <div class="kicker">${r.discovery ? "La plus avantageuse ici" : "Paie avec"}</div>
       <div class="title">${esc(b.card.name)}</div>
       <div class="sub"><b>${mi(b.miles)} miles</b> pour ${r.amount} €${b.bonus ? " · bonus partenaire" : ""}</div>
       ${r.deltaMiles != null && r.deltaMiles > 0 ? `<div class="delta">+${mi(r.deltaMiles)} miles de plus qu'avec ${esc(r.ranked[1].card.name)}</div>` : ""}
+      ${r.discovery ? `<div class="sub">${esc(feeLabel(b.card))}</div>` : ""}
       ${offerTag(b)}
+      ${r.discovery ? `<div>${linkButton(b.card)}</div>` : ""}
       ${r.warnings.map((m) => `<div class="warn">${esc(m)}</div>`).join("")}`;
+  }
+
+  const d = $("discovery");
+  d.hidden = !r.discovery;
+  if (r.discovery) {
+    const f = r.bestFree && r.bestFree !== r.best && r.bestFree.card.id !== r.best.card.id ? r.bestFree : null;
+    const aff = [r.best, f].some((x) => x && cardLink(x.card)?.affiliate);
+    d.innerHTML = `
+      ${f ? `<div class="free"><div class="label">Sans cotisation pour commencer</div>
+        <b>${esc(f.card.name)}</b> : ${mi(f.miles)} miles<br><small>${esc(feeLabel(f.card))}</small><div>${linkButton(f.card)}</div></div>` : ""}
+      <p class="foot">Tu n'as déclaré aucune carte : je compare toutes celles que je connais. <a href="#" id="declare">J'ai déjà une carte</a></p>
+      ${aff ? `<p class="foot">Lien partenaire : MilesMax peut toucher une commission. Le classement n'en dépend pas.</p>` : ""}`;
+    $("declare").onclick = (e) => { e.preventDefault(); chrome.runtime.openOptionsPage(); };
   }
 
   const ol = $("ranking");
   ol.innerHTML = "";
-  for (const x of r.ranked) {
+  for (const x of r.discovery ? r.ranked.slice(0, 5) : r.ranked) {
     const li = document.createElement("li");
     li.className = x === r.ranked[0] ? "top" : "";
     li.innerHTML = `
       <div class="name">${esc(x.card.name)}</div>
-      <div class="meta">${x.feeEur > 0 ? `frais de change ${pct(x.feeRate)} (${eur(x.feeEur)})` : "sans frais"}</div>
+      <div class="meta">${x.feeEur > 0 ? `frais de change ${pct(x.feeRate)} (${eur(x.feeEur)})` : "sans frais de change"}${r.discovery ? ` · ${esc(feeLabel(x.card))}` : ""}</div>
       ${offerTag(x)}
       <div class="net pos">${mi(x.miles)} <small>miles</small></div>`;
     ol.appendChild(li);
@@ -99,7 +120,7 @@ async function setAmex(value) {
 async function fillCardSelect() {
   const settings = await getSettings();
   $("oCard").innerHTML = "";
-  for (const c of getCards(settings)) {
+  for (const c of candidateCards(settings).cards) {
     const o = document.createElement("option");
     o.value = c.id; o.textContent = c.name; o.dataset.issuer = c.issuer;
     $("oCard").appendChild(o);
