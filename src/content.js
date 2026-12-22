@@ -204,7 +204,7 @@
 
   let lastKey = "";
   function scan() {
-    const signals = { currency: detectCurrency(), amexSeen: detectAmex(), isCheckout: detectCheckout(), revolutPay: detectRevolutPay() };
+    const signals = { currency: detectCurrency(), amexSeen: detectAmex(), isCheckout: detectCheckout(), revolutPay: detectRevolutPay(), url: location.pathname };
     const key = JSON.stringify(signals);
     if (key === lastKey) return;
     lastKey = key;
@@ -215,11 +215,18 @@
   }
 
   scan();
-  // Les pages de paiement chargent souvent leurs logos de cartes en différé.
-  let timer = null, runs = 0;
+  // Les sites modernes changent de page sans recharger (navigation interne) et chargent
+  // leurs logos de cartes en différé : on relit la page au plus toutes les 1,5 s.
+  let timer = null, lastUrl = location.href;
   const obs = new MutationObserver(() => {
-    clearTimeout(timer);
-    timer = setTimeout(() => { scan(); if (++runs > 20) obs.disconnect(); }, 1200);
+    if (timer) return;
+    timer = setTimeout(() => {
+      timer = null;
+      if (location.href !== lastUrl) { lastUrl = location.href; lastKey = ""; }
+      scan();
+      // Certains sites (React, Next.js) retirent les éléments ajoutés à la page : on remet la bulle.
+      if (ui && !ui.host.isConnected) document.documentElement.appendChild(ui.host);
+    }, 1500);
   });
   obs.observe(document.documentElement, { childList: true, subtree: true });
 })();

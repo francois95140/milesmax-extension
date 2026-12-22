@@ -61,7 +61,7 @@ export const DEFAULT_SETTINGS = {
   revolutToMiles: 1,          // 1 RevPoint = 1 mile (Flying Blue, jusqu'à 1:1)
   amexMrToMiles: 0.8,         // 5 points MR = 4 miles Flying Blue
   revolutOverLimit: false,    // l'utilisateur a déjà dépassé sa limite de change du mois
-  showToast: true,            // bandeau sur les pages de paiement
+  showBubble: true,           // bulle sur la page : site avec une offre, et rappel au paiement
   customCards: [],            // cartes personnalisées ajoutées par l'utilisateur
   revolutPayMultiplier: 2,    // Revolut : « au moins le double de RevPoints » avec Revolut Pay
   offersFeedUrl: "",          // URL d'un fichier JSON d'offres partagé (mis à jour par toi ou des partenaires)

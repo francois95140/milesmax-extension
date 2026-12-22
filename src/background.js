@@ -60,7 +60,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       tabState.set(sender.tab.id, signals);
       await updateBadge(sender.tab.id);
       const r = await computeFor(signals);
-      sendResponse({ notice: r.settings.showToast && r.best ? noticeFor(r, signals) : null });
+      sendResponse({ notice: r.settings.showBubble !== false && r.best ? noticeFor(r, signals) : null });
     } else if (msg.type === "getTabResult") {
       const signals = tabState.get(msg.tabId) || { host: hostOf(msg.url), currency: "EUR", amexSeen: false, isCheckout: false };
       sendResponse(await computeFor(signals, msg.extra || {}));

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "MilesMax – La bonne carte, plus de miles",
   "short_name": "MilesMax",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Te dit sur chaque site quelle carte (Revolut ou Amex) rapporte le plus de miles, frais de change compris.",
   "permissions": [
     "storage",

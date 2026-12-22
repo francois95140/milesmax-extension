@@ -57,7 +57,7 @@ function renderCards() {
 }
 
 const NUMS = ["revolutToMiles", "amexMrToMiles", "revolutPayMultiplier"];
-const BOOLS = ["revolutOverLimit", "showToast"];
+const BOOLS = ["revolutOverLimit", "showBubble"];
 for (const k of NUMS) {
   $(k).value = settings[k];
   $(k).oninput = () => { const v = parseFloat($(k).value); if (!isNaN(v)) { settings[k] = v; save(); } };
