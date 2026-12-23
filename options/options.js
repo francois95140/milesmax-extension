@@ -5,33 +5,34 @@ import { isOfferActive, feeLabel } from "../src/engine.js";
 const $ = (id) => document.getElementById(id);
 let settings = await getSettings();
 
+const fr = (n) => n.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+
 function describe(card) {
-  if (card.milesPerEuro != null) {
-    const b = card.bonus ? ` (${String(card.bonus.milesPerEuro).replace(".", ",")} chez AF/KLM/Transavia/Hertz)` : "";
-    return `${String(card.milesPerEuro).replace(".", ",")} mile/€${b}`;
-  }
-  const per = card.pointsPerEuro >= 1 ? `${card.pointsPerEuro} pt/€` : `1 pt / ${Math.round(1 / card.pointsPerEuro)} €`;
-  const fx = card.fx?.base ? ` · ${(card.fx.base * 100).toFixed(1).replace(".", ",")} % hors €` : "";
-  return per + fx;
+  let rate;
+  if (card.milesPerEuro != null) rate = `${fr(card.milesPerEuro)} mile par €${card.bonus ? `, ${fr(card.bonus.milesPerEuro)} chez Air France et KLM` : ""}`;
+  else rate = card.pointsPerEuro >= 1 ? `${fr(card.pointsPerEuro)} point par €` : `1 point tous les ${Math.round(1 / card.pointsPerEuro)} €`;
+  // Les frais communs à toutes les Amex sont affichés une fois, sous le titre.
+  return card.fx?.base && !CARD_PRESETS[card.id] ? `${rate}, ${fr(card.fx.base * 100)} % de frais hors euro` : rate;
 }
 
 function cardCheckbox(card, container) {
-  const label = document.createElement("label");
-  label.className = "check";
+  const row = document.createElement("label");
+  row.className = "opt";
   const cb = document.createElement("input");
   cb.type = "checkbox";
   cb.checked = settings.ownedCards.includes(card.id);
+  row.classList.toggle("on", cb.checked);
   cb.onchange = () => {
     const set = new Set(settings.ownedCards);
     cb.checked ? set.add(card.id) : set.delete(card.id);
     settings.ownedCards = [...set];
+    row.classList.toggle("on", cb.checked);
     save();
   };
-  label.append(cb, ` ${card.name} `);
-  const small = document.createElement("small");
-  small.textContent = [describe(card), feeLabel(card)].filter(Boolean).join(" · ");
-  label.append(small);
-  container.appendChild(label);
+  const cell = (text, cls) => { const e = document.createElement("span"); e.textContent = text; if (cls) e.className = cls; return e; };
+  row.append(cb, cell(card.name.replace(/^(Revolut|Amex) /, ""), "name"), cell(describe(card)), cell(feeLabel(card)));
+  container.appendChild(row);
+  return row;
 }
 
 function renderCards() {
@@ -39,19 +40,22 @@ function renderCards() {
   for (const c of Object.values(CARD_PRESETS)) {
     cardCheckbox(c, c.issuer === "revolut" ? $("revolutCards") : $("amexCards"));
   }
+  const fx = CARD_PRESETS.amex_gold.fx?.base;
+  $("amexFx").textContent = fx ? `${fr(fx * 100)} % de frais sur les achats hors euro` : "";
   if (settings.customCards.length) {
-    const h = document.createElement("h3"); h.textContent = "Personnalisées";
+    const h = document.createElement("h3"); h.textContent = "Autres cartes";
     $("customList").appendChild(h);
     for (const c of settings.customCards) {
-      cardCheckbox(c, $("customList"));
+      const row = cardCheckbox(c, $("customList"));
       const del = document.createElement("button");
       del.textContent = "Supprimer"; del.className = "small";
-      del.onclick = () => {
+      del.onclick = (e) => {
+        e.preventDefault();
         settings.customCards = settings.customCards.filter((x) => x.id !== c.id);
         settings.ownedCards = settings.ownedCards.filter((id) => id !== c.id);
-        save(); renderCards();
+        save("Carte supprimée"); renderCards();
       };
-      $("customList").lastChild.appendChild(del);
+      row.lastElementChild.replaceWith(del);
     }
   }
 }
@@ -70,76 +74,89 @@ for (const k of BOOLS) {
 $("addCustom").onclick = () => {
   const name = $("cName").value.trim();
   const rate = parseFloat($("cRate").value);
-  if (!name || isNaN(rate)) return alert("Indique au moins un nom et un nombre de miles par €.");
+  const missing = !name || isNaN(rate);
+  $("customError").hidden = !missing;
+  if (missing) { $("customError").textContent = "Indique un nom et un nombre de miles par €."; return; }
   const fx = (parseFloat($("cFx").value) || 0) / 100;
   const card = { id: "custom_" + Date.now(), issuer: $("cIssuer").value, name, milesPerEuro: rate, fx: { base: fx, weekend: 0, overLimit: 0 } };
   settings.customCards = [...settings.customCards, card];
   settings.ownedCards = [...settings.ownedCards, card.id];
   ["cName", "cRate", "cFx"].forEach((id) => ($(id).value = ""));
-  save(); renderCards();
+  save("Carte ajoutée"); renderCards();
 };
 
 async function renderOverrides() {
   const { amexOverrides = {} } = await chrome.storage.local.get("amexOverrides");
   const n = Object.keys(amexOverrides).length;
-  $("overrideCount").textContent = n ? `${n} site(s) marqué(s) à la main.` : "Aucun site marqué pour l'instant.";
+  $("overrideCount").textContent = n
+    ? `Tu as répondu « Amex acceptée ? » pour ${n} site${n > 1 ? "s" : ""}.` : "Tu n'as encore répondu « Amex acceptée ? » pour aucun site.";
+  $("resetOverrides").hidden = !n;
 }
 $("resetOverrides").onclick = async () => { await chrome.storage.local.remove("amexOverrides"); renderOverrides(); };
 
 let t;
-async function save() {
+async function save(text = "Réglages enregistrés") {
   await saveSettings(settings);
+  $("saved").textContent = text;
   $("saved").classList.add("on");
-  clearTimeout(t); t = setTimeout(() => $("saved").classList.remove("on"), 1200);
+  clearTimeout(t); t = setTimeout(() => $("saved").classList.remove("on"), 1600);
 }
 
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const VIA = { app: "Via l'appli", card: "Paiement direct", revolut_pay: "Revolut Pay", unknown: "À vérifier" };
+const VIA = { app: "Par l'appli", card: "En payant par carte", revolut_pay: "Avec Revolut Pay", unknown: "À vérifier" };
 const CARD_NAMES = Object.fromEntries(Object.values(CARD_PRESETS).map((c) => [c.id, c.name]));
 
 function describeOffer(o) {
   const parts = [];
-  if (o.rates) for (const [id, v] of Object.entries(o.rates)) parts.push(`${CARD_NAMES[id] || id} : ${v} pts/€`);
-  if (o.multiplier != null) parts.push(`×${o.multiplier} (${o.multiplier} pts/€ en Ultra)`);
+  if (o.rates) for (const [id, v] of Object.entries(o.rates)) parts.push(`${fr(v)} points par € avec ${CARD_NAMES[id] || id}`);
+  if (o.multiplier != null) parts.push(`×${fr(o.multiplier)}`);
   if (o.domainToCheck) parts.push("adresse du site à confirmer");
   if (o.note) parts.push(o.note);
   if (o.spendCapEur) parts.push(`jusqu'à ${o.spendCapEur} € dépensés`);
-  if (o.bonusPoints != null) parts.push(`+${o.bonusPoints} points/miles${o.minSpendEur ? ` dès ${o.minSpendEur} €` : ""}`);
+  if (o.bonusPoints != null) parts.push(`+${o.bonusPoints} points ou miles${o.minSpendEur ? ` dès ${o.minSpendEur} €` : ""}`);
   if (o.cashback) {
     const c = o.cashback;
     parts.push(c.fixedEur != null ? `${c.fixedEur} € remboursés` : `${(c.percent * 100).toFixed(1).replace(".", ",")} % remboursés`);
     if (c.minSpendEur) parts.push(`dès ${c.minSpendEur} €`);
     if (c.capEur != null) parts.push(`max ${c.capEur} €`);
   }
-  return parts.join(" · ");
+  return parts.join(", ");
 }
+
+const plain = (v) => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 async function renderOffers() {
   const feed = await getFeed();
-  const rows = (await getAllOffers(settings)).map((o) => ({ ...o, mine: o.source === "perso" }));
+  const all = (await getAllOffers(settings)).map((o) => ({ ...o, mine: o.source === "perso" }));
+  const q = plain($("offerSearch").value.trim());
+  // Tes offres d'abord, puis par ordre alphabétique.
+  const rows = all.filter((o) => !q || plain(`${o.merchant} ${o.domains.join(" ")}`).includes(q))
+    .sort((a, b) => b.mine - a.mine || String(a.merchant).localeCompare(String(b.merchant), "fr"));
+  $("offerCount").textContent = q ? `${rows.length} sur ${all.length}` : `${all.length} offre${all.length > 1 ? "s" : ""}`;
   const body = $("offersBody");
-  body.innerHTML = rows.length ? "" : `<tr><td colspan="5" class="muted">Aucune offre pour l'instant.</td></tr>`;
+  body.innerHTML = rows.length ? "" : `<tr><td colspan="4">${q ? "Aucun marchand à ce nom." : "Aucune offre enregistrée."}</td></tr>`;
   for (const o of rows) {
     const tr = document.createElement("tr");
     if (!isOfferActive(o)) tr.className = "expired";
     tr.innerHTML = `
-      <td><b>${esc(o.merchant)}</b><span class="src">${esc(o.source || "")}</span><br><small class="muted">${esc(o.domains.join(", "))}</small></td>
-      <td>${esc(o.issuer === "amex" ? "Amex" : "Revolut")}<br><small>${esc(describeOffer(o))}</small></td>
+      <td><b>${esc(o.merchant)}</b><small>${esc(o.domains[0])}${o.domains.length > 1 ? ` et ${o.domains.length - 1} autre${o.domains.length > 2 ? "s" : ""}` : ""}</small></td>
+      <td>${esc(o.issuer === "amex" ? "Amex" : "Revolut")} ${esc(describeOffer(o))}${o.endDate ? `<small>Jusqu'au ${esc(new Date(o.endDate).toLocaleDateString("fr-FR"))}</small>` : ""}</td>
       <td>${esc(VIA[o.via] || "À vérifier")}</td>
-      <td>${o.endDate ? esc(new Date(o.endDate).toLocaleDateString("fr-FR")) : "—"}</td>
       <td></td>`;
     if (o.mine) {
       const del = document.createElement("button");
       del.textContent = "Supprimer"; del.className = "small";
-      del.onclick = () => { settings.myOffers = settings.myOffers.filter((x) => x.id !== o.id); save(); renderOffers(); };
+      del.onclick = () => { settings.myOffers = settings.myOffers.filter((x) => x.id !== o.id); save("Offre supprimée"); renderOffers(); };
       tr.lastElementChild.appendChild(del);
     }
     body.appendChild(tr);
   }
-  $("feedStatus").textContent = feed.error ? `Erreur du flux : ${feed.error}`
-    : feed.fetchedAt ? `${feed.offers.length} offre(s) du flux, mises à jour le ${new Date(feed.fetchedAt).toLocaleString("fr-FR")}.`
-    : "Aucun flux configuré.";
+  const n = feed.offers?.length || 0;
+  $("feedStatus").textContent = feed.error ? `Le fichier n'a pas pu être lu : ${feed.error}`
+    : feed.fetchedAt ? `${n} offre${n > 1 ? "s" : ""} reçue${n > 1 ? "s" : ""} le ${new Date(feed.fetchedAt).toLocaleString("fr-FR")}.`
+    : "Aucune adresse enregistrée.";
 }
+$("offerSearch").oninput = renderOffers;
 
 $("offersFeedUrl").value = settings.offersFeedUrl || "";
 $("offersFeedUrl").onchange = () => { settings.offersFeedUrl = $("offersFeedUrl").value.trim(); save(); };

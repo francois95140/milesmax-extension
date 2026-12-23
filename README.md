@@ -53,6 +53,10 @@ tests/               Tests du moteur (offres fictives dans tests/fixtures)
 
 Estimations indicatives. Les taux et offres changent souvent et peuvent être personnalisés : vérifie toujours dans l'appli de ta carte avant de payer.
 
+## Design
+
+Le jaune est réservé à une offre active sur la carte conseillée ; tout le reste est neutre. Police [B612](https://github.com/polarsys/b612), créée pour les cockpits d'Airbus, sous licence SIL OFL 1.1 (`fonts/OFL.txt`).
+
 ## Licence
 
 [PolyForm Noncommercial 1.0.0](LICENSE) : utilisation, modification et partage libres pour un usage non commercial. Pour un usage commercial, contacte l'auteur.

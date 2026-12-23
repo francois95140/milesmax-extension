@@ -1,12 +1,27 @@
+/* Signalétique d'aéroport : le jaune est réservé à une offre active, tout le reste est neutre. */
+@font-face { font-family: "B612"; font-weight: 400; src: url("../fonts/b612-400.woff2") format("woff2"); }
+@font-face { font-family: "B612"; font-weight: 700; src: url("../fonts/b612-700.woff2") format("woff2"); }
 :root {
-  --ink: #111418; --muted: #6b7280; --line: #e7e8ec; --bg: #f6f7f9;
-  --revolut: #191C1F; --amex: #2E77BB; --accent: #0E9F6E; --warn: #b45309; --neg: #c2410c;
+  --sign: #FFC917; --ink: #1D1D1B; --paper: #FFFFFF; --panel: #E6EAED;
+  --muted: #565C63; --line: #D5DADE; --bar: #A9B2B9; --alert: #A3230F;
 }
 * { box-sizing: border-box; }
-body { margin: 0; font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
-h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 16px 0 8px; }
-button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line); background: #fff; padding: 6px 10px; }
-button:hover { border-color: #c9ccd3; }
-input, select { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
-.brand { font-weight: 800; font-size: 16px; letter-spacing: -.02em; }
-.brand span { color: var(--accent); }
+[hidden] { display: none !important; }
+body { margin: 0; font: 13px/1.5 "B612", system-ui, sans-serif; color: var(--ink); background: var(--paper); }
+h1, h2, h3, p { margin: 0; }
+a { color: inherit; text-underline-offset: 3px; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; border: 1px solid var(--ink); border-radius: 3px; background: var(--paper); padding: 6px 12px; }
+button:hover { background: var(--panel); }
+button.primary, .cta { background: var(--ink); color: var(--paper); font-weight: 700; }
+button.primary:hover, .cta:hover { background: #3A3A37; }
+.cta { display: inline-block; border: 1px solid var(--ink); padding: 7px 12px; border-radius: 3px; text-decoration: none; }
+input:not([type=checkbox]), select { padding: 6px 8px; border: 1px solid #8B939A; border-radius: 3px; background: var(--paper); min-width: 0; }
+input[type=checkbox] { accent-color: var(--ink); width: 16px; height: 16px; margin: 0; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.cta.alt { background: var(--paper); color: var(--ink); font-weight: 400; }
+.cta.alt:hover { background: var(--panel); }
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.brand img { width: 20px; height: 20px; }
+.muted { color: var(--muted); }
+.error { color: var(--alert); }

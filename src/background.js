@@ -1,4 +1,4 @@
-import { evaluate, feeLabel } from "./engine.js";
+import { evaluate, feeLabel, baseMilesPerEuro } from "./engine.js";
 import { cardLink } from "./partners.js";
 import { getSettings, getAmexOverride, getAllOffers, refreshFeed } from "./storage.js";
 
@@ -44,10 +44,24 @@ function noticeFor(r, signals) {
   } : null;
   return {
     discovery,
+    // Miles sans l'offre, et offre portée ou non par la carte conseillée.
+    baseMiles: Math.round(r.amount * baseMilesPerEuro(b.card, signals.host, r.settings).rate), offerOnBest: !!b.offer, host: signals.host,
     name: b.card.name, issuer: b.card.issuer, miles: b.miles, isCheckout: !!signals.isCheckout,
     feeWarning: b.feeEur > 0 ? `${b.feeEur.toFixed(2).replace(".", ",")} € de frais de change avec cette carte.` : null,
     offer: o ? { label: offerLabel(withOffer.card, o), via: o.via, issuer: o.issuer, merchant: o.merchant, endDate: o.endDate || null } : null,
   };
+}
+
+// La police est transmise à la page en données : aucun fichier de l'extension n'est exposé aux sites.
+let fontData = null;
+function loadFonts() {
+  fontData ??= Promise.all([400, 700].map(async (weight) => {
+    const buf = new Uint8Array(await (await fetch(chrome.runtime.getURL(`fonts/b612-${weight}.woff2`))).arrayBuffer());
+    let bin = "";
+    for (const c of buf) bin += String.fromCharCode(c);
+    return { weight, data: btoa(bin) };
+  }));
+  return fontData;
 }
 
 async function updateBadge(tabId) {
@@ -56,9 +70,10 @@ async function updateBadge(tabId) {
   const { best } = await computeFor(signals);
   if (!best) return chrome.action.setBadgeText({ tabId, text: "" });
   const isAmex = best.card.issuer === "amex";
-  // Une offre active sur le site s'affiche en vert.
+  // Jaune = offre active, comme le panneau sur la page.
   await chrome.action.setBadgeText({ tabId, text: (isAmex ? "AMX" : "REV") + (best.offer ? "+" : "") });
-  await chrome.action.setBadgeBackgroundColor({ tabId, color: best.offer ? "#0E9F6E" : isAmex ? "#2E77BB" : "#191C1F" });
+  await chrome.action.setBadgeBackgroundColor({ tabId, color: best.offer ? "#FFC917" : "#1D1D1B" });
+  await chrome.action.setBadgeTextColor({ tabId, color: best.offer ? "#1D1D1B" : "#FFFFFF" });
 }
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
@@ -72,6 +87,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     } else if (msg.type === "getTabResult") {
       const signals = tabState.get(msg.tabId) || { host: hostOf(msg.url), currency: "EUR", amexSeen: false, isCheckout: false };
       sendResponse(await computeFor(signals, msg.extra || {}));
+    } else if (msg.type === "fonts") {
+      sendResponse(await loadFonts().catch(() => []));
     } else if (msg.type === "openOptions") {
       chrome.runtime.openOptionsPage();
       sendResponse({ ok: true });
