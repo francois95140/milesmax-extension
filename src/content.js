@@ -87,19 +87,17 @@
   const mi = (n) => Number(n).toLocaleString("fr-FR");
   const FIN = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 20 13 4h6l-1 16z" fill="currentColor"/></svg>`;
 
-  // Police B612 : ajoutée depuis des données, donc sans requête réseau ni blocage par le site.
-  let fontsAsked = false;
-  function loadFonts() {
-    if (fontsAsked) return;
-    fontsAsked = true;
-    chrome.runtime.sendMessage({ type: "fonts" }, (list) => {
-      if (chrome.runtime.lastError || !Array.isArray(list)) return;
-      for (const f of list) {
-        try {
-          const bytes = Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0));
-          document.fonts.add(new FontFace("MilesMax B612", bytes.buffer, { weight: String(f.weight) }));
-        } catch { /* police du système à la place */ }
-      }
+  // Police ajoutée depuis des données : pas de requête réseau ni de blocage par le site.
+  let fontAsked = false;
+  function loadFont() {
+    if (fontAsked) return;
+    fontAsked = true;
+    chrome.runtime.sendMessage({ type: "font" }, (data) => {
+      if (chrome.runtime.lastError || !data) return;
+      try {
+        const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+        document.fonts.add(new FontFace("MilesMax Hanken", bytes.buffer, { weight: "100 900" }));
+      } catch { /* police du système à la place */ }
     });
   }
 
@@ -119,7 +117,7 @@
     const x = d.discovery;
     const aff = [x.best, x.free].some((p) => p && p.link && p.link.affiliate);
     return `<p>${esc(x.best.name)} : ${esc(x.best.fee)}.</p>${linkTo(x.best)}
-      ${x.free ? `<div class="alt"><p>Pour commencer sans payer : <b>${esc(x.free.name)}</b>, ${mi(x.free.miles)} miles (${esc(x.free.fee)}).</p>${linkTo(x.free, "cta alt")}</div>` : ""}
+      ${x.free ? `<div class="other"><p>Pour commencer sans payer : <b>${esc(x.free.name)}</b>, ${mi(x.free.miles)} miles (${esc(x.free.fee)}).</p>${linkTo(x.free, "cta alt")}</div>` : ""}
       ${x.checkAmex ? `<p>Vérifie que le site accepte American Express.</p>` : ""}
       ${aff ? `<p class="note">Lien partenaire : MilesMax peut toucher une commission. Le classement n'en dépend pas.</p>` : ""}`;
   }
@@ -127,64 +125,61 @@
   function cardHtml(d) {
     const off = d.offer, hot = off && d.offerOnBest;
     const brand = off?.issuer === "amex" ? "Amex" : "RevPoints";
-    const title = hot ? (d.isCheckout ? `Avant de payer, active l'offre ${brand}` : `Offre ${brand} sur ${esc(d.host || hostKey)}`)
+    const title = hot ? (d.isCheckout ? `Active d'abord l'offre ${brand}` : `Offre ${brand} sur ${esc(d.host || hostKey)}`)
       : `Le plus de miles sur ${esc(d.host || hostKey)}`;
     const until = off?.endDate ? ` Offre valable jusqu'au ${esc(new Date(off.endDate).toLocaleDateString("fr-FR"))}.` : "";
     return `
       <div class="card" role="dialog" aria-label="MilesMax">
-        <div class="sign">
-          <div class="head">${FIN}<span>${title}</span><button class="close" data-a="collapse" aria-label="Réduire">
-            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 2l12 12M14 2 2 14" stroke="currentColor" stroke-width="2"/></svg></button></div>
-          <p class="miles"><span data-count>${mi(d.miles)}</span> miles</p>
-          <p>pour 100 € avec ${d.discovery ? "" : "ta "}<b>${esc(d.name)}</b>${hot && d.miles > d.baseMiles ? `, contre ${mi(d.baseMiles)} sans l'offre` : ""}</p>
-        </div>
-        <div class="body">
-          ${hot ? `<p>${actionText(d)}</p>` : ""}
-          ${off && !hot ? `<p>L'offre ${brand} (${esc(off.label)}) de ce site te rapporterait moins.</p>` : ""}
-          ${d.discovery ? discoveryBody(d) : ""}
-          ${d.feeWarning ? `<p>${esc(d.feeWarning)}</p>` : ""}
-          ${hot ? `<p class="note">Vérifie le taux dans ton appli.${until}</p>` : ""}
-          <div class="links">${d.discovery ? `<button data-a="options">J'ai déjà une carte</button>` : ""}<button data-a="hide">Masquer ici pendant 7 jours</button></div>
-        </div>
+        <div class="head"><span class="${hot ? "hot" : ""}">${title}</span><button class="close" data-a="collapse" aria-label="Réduire">
+          <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></div>
+        <p class="miles"><span data-count>${mi(d.miles)}</span> <small>miles</small></p>
+        <p class="with">pour 100 € avec ${d.discovery ? "" : "ta "}<b>${esc(d.name)}</b>${hot && d.miles > d.baseMiles ? `,<br>contre ${mi(d.baseMiles)} sans l'offre` : ""}</p>
+        ${hot ? `<p>${actionText(d)}${until}</p>` : ""}
+        ${off && !hot ? `<p>L'offre ${brand} (${esc(off.label)}) de ce site te rapporterait moins.</p>` : ""}
+        ${d.discovery ? discoveryBody(d) : ""}
+        ${d.feeWarning ? `<p>${esc(d.feeWarning)}</p>` : ""}
+        <div class="links">${d.discovery ? `<button data-a="options">J'ai déjà une carte</button>` : ""}<button data-a="hide">Masquer 7 jours</button></div>
       </div>`;
   }
 
   function tabHtml(d) {
     const hot = d.offer && d.offerOnBest;
     const text = hot ? esc(d.offer.label) : esc(d.name.split(" ").pop());
-    return `<button class="tab" data-a="expand" aria-label="MilesMax : ${hot ? `offre ${text} sur ce site` : `carte conseillée, ${esc(d.name)}`}">${FIN}<span>${text}</span></button>`;
+    return `<button class="tab ${hot ? "hot" : ""}" data-a="expand" aria-label="MilesMax : ${hot ? `offre ${text} sur ce site` : `carte conseillée, ${esc(d.name)}`}">${FIN}<span>${text}</span></button>`;
   }
 
-  // Jaune = offre active sur la carte conseillée. Sinon, panneau gris neutre.
+  // Une seule teinte, réservée à une offre active sur la carte conseillée.
   function render(d, mode, animate) {
     return `
       <style>
         :host { all: initial; }
-        * { box-sizing: border-box; margin: 0; font-family: "MilesMax B612", system-ui, sans-serif; }
-        .wrap { --sign: ${d.offer && d.offerOnBest ? "#FFC917" : "#E6EAED"}; position: fixed; right: 0; bottom: 0; z-index: 2147483647; color: #1D1D1B; font-size: 13px; line-height: 1.5; }
-        .card { position: absolute; right: 16px; bottom: 16px; width: min(330px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; background: #fff; border-radius: 4px; box-shadow: 0 0 0 1px #1D1D1B, 0 10px 30px rgba(29,29,27,.28); }
-        .sign { background: var(--sign); padding: 14px 16px 16px; }
-        .head { display: flex; align-items: flex-start; gap: 8px; font-weight: 700; line-height: 1.4; }
-        .head svg { flex: none; } .head span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-        .miles { font-size: 36px; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; margin: 12px 0 4px; font-variant-numeric: tabular-nums; }
-        .body { padding: 14px 16px 16px; } .body > * + * { margin-top: 10px; }
-        .alt { padding-top: 12px; border-top: 1px solid #D5DADE; }
-        .note { color: #565C63; font-size: 12px; }
+        * { box-sizing: border-box; margin: 0; font-family: "MilesMax Hanken", system-ui, sans-serif; }
+        .wrap { position: fixed; right: 0; bottom: 0; z-index: 2147483647; color: #262C33; font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+        .card { position: absolute; right: 20px; bottom: 20px; width: min(308px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; padding: 18px 20px 16px;
+                background: #fff; border-radius: 14px; box-shadow: 0 0 0 1px rgba(38,44,51,.07), 0 12px 36px rgba(38,44,51,.14); }
+        p + p { margin-top: 12px; } b { font-weight: 600; }
+        .head { display: flex; align-items: flex-start; gap: 12px; color: #68717A; }
+        .head span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .head .hot { color: #3E5C76; font-weight: 500; }
+        .miles { font-size: 32px; font-weight: 500; line-height: 1.2; letter-spacing: -.02em; margin-top: 8px; font-variant-numeric: tabular-nums; }
+        .miles small { font-size: 16px; font-weight: 400; letter-spacing: 0; color: #68717A; }
+        .miles + .with { margin-top: 2px; color: #68717A; } .with b { color: #262C33; }
+        .other { margin-top: 18px; }
+        .note { color: #68717A; font-size: 12px; }
         button { all: unset; box-sizing: border-box; cursor: pointer; }
-        .close { flex: none; width: 28px; height: 28px; margin: -5px -7px -5px 0; display: grid; place-items: center; border-radius: 3px; }
-        .close:hover { background: rgba(29,29,27,.12); }
-        .cta { display: inline-block; margin-top: 8px; padding: 7px 12px; border-radius: 3px; background: #1D1D1B; color: #fff; font-weight: 700; text-decoration: none; }
-        .cta:hover { background: #3A3A37; }
-        .cta.alt { background: #fff; color: #1D1D1B; font-weight: 400; box-shadow: inset 0 0 0 1px #1D1D1B; } .cta.alt:hover { background: #E6EAED; }
-        .links { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12px; }
-        .links button { text-decoration: underline; text-underline-offset: 3px; }
-        .tab { position: absolute; right: 0; bottom: 96px; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px 0 10px; white-space: nowrap;
-               background: var(--sign); color: #1D1D1B; font-size: 16px; font-weight: 700; border-radius: 4px 0 0 4px; box-shadow: 0 0 0 1px #1D1D1B, 0 6px 18px rgba(29,29,27,.25); }
-        .tab:hover { padding-right: 18px; }
-        button:focus-visible, .cta:focus-visible { outline: 2px solid #1D1D1B; outline-offset: 2px; }
+        .close { flex: none; width: 28px; height: 28px; margin: -4px -8px -4px 0; display: grid; place-items: center; border-radius: 8px; color: #68717A; }
+        .close:hover { background: #F4F5F6; color: #262C33; }
+        .cta { display: inline-block; margin-top: 8px; padding: 7px 14px; border-radius: 8px; background: #262C33; color: #fff; font-weight: 500; text-decoration: none; }
+        .cta:hover { background: #3B434C; } .cta.alt { margin-top: 8px; background: #F4F5F6; color: #262C33; } .cta.alt:hover { background: #E9EBED; }
+        .links { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 16px; font-size: 13px; color: #68717A; }
+        .links button:hover { color: #262C33; }
+        .tab { position: absolute; right: 0; bottom: 96px; display: flex; align-items: center; gap: 7px; height: 40px; padding: 0 14px 0 12px; white-space: nowrap; background: #fff; color: #68717A;
+               font-size: 15px; font-weight: 500; border-radius: 12px 0 0 12px; box-shadow: 0 0 0 1px rgba(38,44,51,.07), 0 6px 20px rgba(38,44,51,.14); }
+        .tab.hot { color: #3E5C76; } .tab svg { width: 15px; height: 15px; }
+        .tab:hover { padding-right: 20px; }
+        button:focus-visible, .cta:focus-visible { outline: 2px solid #3E5C76; outline-offset: 2px; }
         .in .card { animation: slide .38s cubic-bezier(.2,.8,.2,1) both; }
         .in .tab { animation: slide .3s cubic-bezier(.2,.8,.2,1) both, pull .5s 1.4s ease-in-out 2; }
-        @keyframes slide { from { transform: translateX(calc(100% + 16px)); } }
+        @keyframes slide { from { transform: translateX(calc(100% + 20px)); } }
         @keyframes pull { 50% { padding-right: 24px; } }
         @media (prefers-reduced-motion: reduce) { .in * { animation: none !important; } }
       </style>
@@ -206,7 +201,7 @@
   }
 
   function mount(d, mode, animate = false) {
-    loadFonts();
+    loadFont();
     if (!ui) {
       const host = document.createElement("milesmax-notice");
       const root = host.attachShadow({ mode: "closed" });

@@ -55,7 +55,7 @@ Estimations indicatives. Les taux et offres changent souvent et peuvent être pe
 
 ## Design
 
-Le jaune est réservé à une offre active sur la carte conseillée ; tout le reste est neutre. Police [B612](https://github.com/polarsys/b612), créée pour les cockpits d'Airbus, sous licence SIL OFL 1.1 (`fonts/OFL.txt`).
+Blanc, gris doux, et une seule teinte bleutée réservée aux offres actives sur la carte conseillée. Police [Hanken Grotesk](https://github.com/marcologous/hanken-grotesk), sous licence SIL OFL 1.1 (`fonts/OFL.txt`).
 
 ## Licence
 

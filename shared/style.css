@@ -1,27 +1,28 @@
-/* Signalétique d'aéroport : le jaune est réservé à une offre active, tout le reste est neutre. */
-@font-face { font-family: "B612"; font-weight: 400; src: url("../fonts/b612-400.woff2") format("woff2"); }
-@font-face { font-family: "B612"; font-weight: 700; src: url("../fonts/b612-700.woff2") format("woff2"); }
+/* Neutre et léger : du blanc, des gris, et une seule teinte (--tint) pour signaler une offre. */
+@font-face { font-family: "Hanken Grotesk"; font-weight: 100 900; src: url("../fonts/hanken-grotesk.woff2") format("woff2"); }
 :root {
-  --sign: #FFC917; --ink: #1D1D1B; --paper: #FFFFFF; --panel: #E6EAED;
-  --muted: #565C63; --line: #D5DADE; --bar: #A9B2B9; --alert: #A3230F;
+  --ink: #262C33; --muted: #68717A; --line: #ECEEF0; --soft: #F4F5F6; --paper: #FFFFFF;
+  --tint: #3E5C76; --bar: #DCE0E4; --alert: #9A3B2E;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; font: 13px/1.5 "B612", system-ui, sans-serif; color: var(--ink); background: var(--paper); }
-h1, h2, h3, p { margin: 0; }
-a { color: inherit; text-underline-offset: 3px; }
+body { margin: 0; font: 14px/1.5 "Hanken Grotesk", system-ui, sans-serif; color: var(--ink); background: var(--paper); -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p { margin: 0; font-weight: 400; }
+b { font-weight: 600; }
+a { color: inherit; text-decoration-color: #B9C0C6; text-underline-offset: 3px; }
 button, input, select { font: inherit; color: inherit; }
-button { cursor: pointer; border: 1px solid var(--ink); border-radius: 3px; background: var(--paper); padding: 6px 12px; }
-button:hover { background: var(--panel); }
-button.primary, .cta { background: var(--ink); color: var(--paper); font-weight: 700; }
-button.primary:hover, .cta:hover { background: #3A3A37; }
-.cta { display: inline-block; border: 1px solid var(--ink); padding: 7px 12px; border-radius: 3px; text-decoration: none; }
-input:not([type=checkbox]), select { padding: 6px 8px; border: 1px solid #8B939A; border-radius: 3px; background: var(--paper); min-width: 0; }
-input[type=checkbox] { accent-color: var(--ink); width: 16px; height: 16px; margin: 0; }
-:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.cta.alt { background: var(--paper); color: var(--ink); font-weight: 400; }
-.cta.alt:hover { background: var(--panel); }
-.brand { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+button { cursor: pointer; border: 0; border-radius: 8px; background: var(--soft); padding: 7px 14px; }
+button:hover { background: #E9EBED; }
+button.primary, .cta { background: var(--ink); color: var(--paper); font-weight: 500; }
+button.primary:hover, .cta:hover { background: #3B434C; }
+.cta { display: inline-block; padding: 7px 14px; border-radius: 8px; text-decoration: none; }
+.cta.alt { background: var(--soft); color: var(--ink); }
+.cta.alt:hover { background: #E9EBED; }
+input:not([type=checkbox]), select { padding: 7px 10px; border: 1px solid #D3D8DC; border-radius: 8px; background: var(--paper); min-width: 0; }
+input::placeholder { color: #7A838B; }
+input[type=checkbox] { accent-color: var(--tint); width: 16px; height: 16px; margin: 0; }
+:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .brand img { width: 20px; height: 20px; }
 .muted { color: var(--muted); }
 .error { color: var(--alert); }

@@ -1,45 +1,47 @@
-body { width: 360px; }
-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; }
-main > section, main > details { padding: 16px 18px; }
-main > section + section, main > details { border-top: 1px solid var(--line); }
+body { width: 340px; padding: 16px 20px 18px; }
+header { display: flex; justify-content: space-between; align-items: center; }
+header a { color: var(--muted); font-size: 13px; text-decoration: none; }
+header a:hover { color: var(--ink); }
 
-/* Le panneau : seul élément fort de la fenêtre. */
-.sign { background: var(--panel); }
-.sign.offer { background: var(--sign); }
-.sign h1 { font-size: 17px; line-height: 1.3; }
-.sign .miles { font-size: 38px; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; margin: 8px 0 4px; font-variant-numeric: tabular-nums; }
-.sign input { width: 66px; padding: 2px 4px; border: 0; border-bottom: 2px solid var(--ink); border-radius: 0; background: transparent; font-weight: 700; text-align: center; appearance: textfield; }
+.sign { margin-top: 22px; }
+.sign h1 { font-size: 15px; }
+.sign .miles { font-size: 34px; font-weight: 500; line-height: 1.2; letter-spacing: -.02em; margin: 2px 0; font-variant-numeric: tabular-nums; }
+.sign .miles small { font-size: 17px; letter-spacing: 0; color: var(--muted); font-weight: 400; }
+#amountLine, #delta { color: var(--muted); }
+.sign input { width: 52px; padding: 1px 4px; border: 0; border-bottom: 1px solid #B9C0C6; border-radius: 0; color: var(--ink); text-align: center; appearance: textfield; }
 .sign input::-webkit-inner-spin-button { display: none; }
-#delta:not(:empty) { margin-top: 8px; }
-main > section.advice { border-top: 0; }
+#offerLine { color: var(--tint); font-weight: 500; margin-top: 10px; }
+
+.advice { margin-top: 10px; }
 .advice:empty { display: none; }
-.advice > * + * { margin-top: 10px; }
-.advice .free { padding-top: 12px; border-top: 1px solid var(--line); }
+.advice > * + * { margin-top: 12px; }
+.advice .free { margin-top: 18px; }
 .advice .cta { margin-top: 8px; }
 
-h2 { font-size: 13px; font-weight: 700; margin-bottom: 12px; }
+#rankingBox { margin-top: 24px; }
 .ranking { list-style: none; padding: 0; margin: 0; }
-.ranking li { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; }
-.ranking li + li { margin-top: 14px; }
+.ranking li { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; color: var(--muted); }
+.ranking li + li { margin-top: 12px; }
 .ranking .n { font-variant-numeric: tabular-nums; }
-.ranking .top .name, .ranking .top .n { font-weight: 700; }
-.ranking .bar { grid-column: 1 / -1; height: 5px; margin: 4px 0; min-width: 3px; background: var(--bar); }
-.ranking .top .bar { background: var(--ink); }
-.ranking small { grid-column: 1 / -1; color: var(--muted); font-size: 12px; }
+.ranking .top { color: var(--ink); }
+.ranking .bar { grid-column: 1 / -1; height: 3px; margin-top: 5px; min-width: 3px; border-radius: 2px; background: var(--bar); }
+.ranking .top .bar { background: var(--tint); }
+.ranking small { grid-column: 1 / -1; color: var(--muted); font-size: 12px; margin-top: 3px; }
 
 .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.row + .row { margin-top: 12px; }
+#amexSlot .row { margin-top: 12px; }
 .row small { display: block; color: var(--muted); font-size: 12px; }
-.choice { display: flex; flex: none; }
-.choice button { min-width: 52px; }
-.choice button:first-child { border-radius: 3px 0 0 3px; border-right: 0; }
-.choice button:last-child { border-radius: 0 3px 3px 0; }
-.choice [aria-pressed=true] { background: var(--ink); color: var(--paper); font-weight: 700; }
+.choice { display: flex; flex: none; padding: 2px; border-radius: 9px; background: var(--soft); }
+.choice button { min-width: 48px; padding: 5px 10px; border-radius: 7px; background: transparent; }
+.choice [aria-pressed=true] { background: var(--paper); box-shadow: 0 1px 2px rgba(38,44,51,.16); font-weight: 500; }
 
-summary { cursor: pointer; }
-details[open] summary { font-weight: 700; margin-bottom: 4px; }
-details label { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; }
-details input, details select { width: 160px; }
+details { margin-top: 22px; }
+summary { cursor: pointer; color: var(--muted); }
+summary:hover { color: var(--ink); }
+details .row { margin-top: 12px; }
+details details { margin-top: 16px; }
+details label:not(.row label) { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; }
+#addOffer input, #addOffer select { width: 158px; }
 details .primary { width: 100%; margin-top: 14px; }
 .error { margin-top: 10px; }
-.foot { padding: 0 18px 16px; color: var(--muted); font-size: 12px; }
+.foot { margin-top: 16px; color: var(--muted); font-size: 12px; }

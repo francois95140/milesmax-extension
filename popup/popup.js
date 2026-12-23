@@ -51,7 +51,8 @@ function renderAdvice(r) {
   if (!b) {
     out.push(`<p>Tu as indiqué que ce site refuse Amex. Corrige-le plus bas si ce n'est plus le cas, ou ajoute une autre carte dans les réglages.</p>`);
   } else {
-    out.push(...r.warnings.map((m) => `<p>${esc(m)}</p>`));
+    // « Vérifie que le site accepte Amex » est déjà posé en question juste en dessous.
+    out.push(...r.warnings.filter((m) => !/accepte American Express/.test(m)).map((m) => `<p>${esc(m)}</p>`));
   }
   if (r.discovery && b) {
     const f = r.bestFree && r.bestFree.card.id !== b.card.id ? r.bestFree : null;
@@ -77,12 +78,15 @@ async function render() {
   $("amexYes").setAttribute("aria-pressed", r.amexStatus === "accepted" || r.amexStatus === "seen");
   $("amexNo").setAttribute("aria-pressed", r.amexStatus === "refused");
 
-  $("sign").classList.toggle("offer", !!b?.offer);
   $("cardName").textContent = !b ? "Aucune de tes cartes ne passe ici" : `${r.discovery ? "Le plus de miles :" : "Paie avec"} ${b.card.name}`;
   $("milesLine").hidden = $("amountLine").hidden = !b;
   $("miles").textContent = b ? mi(b.miles) : "";
   $("host").textContent = r.signals.host ? ` sur ${r.signals.host}` : "";
-  $("delta").textContent = b && r.deltaMiles > 0 ? `${mi(r.deltaMiles)} de plus qu'avec ${r.ranked[1].card.name}` : "";
+  $("offerLine").textContent = b ? offerText(b) : "";
+  $("offerLine").hidden = !b?.offer;
+  // La question Amex remonte quand la réponse change le conseil ; sinon elle reste dans les options.
+  if (b?.card.issuer === "amex" && r.amexStatus === "unknown") $("amexSlot").appendChild($("amexRow"));
+  else $("siteOptions").querySelector("summary").after($("amexRow"));
   renderAdvice(r);
 
   // Barres à l'échelle : la longueur est proportionnelle aux miles.
@@ -93,7 +97,7 @@ async function render() {
   for (const x of rows) {
     const li = document.createElement("li");
     if (x === rows[0]) li.className = "top";
-    const notes = [offerText(x), x.feeEur > 0 ? `${eur(x.feeEur)} de frais de change` : "", r.discovery ? feeLabel(x.card) : ""].filter(Boolean);
+    const notes = [b?.offer ? "" : offerText(x), x.feeEur > 0 ? `${eur(x.feeEur)} de frais de change` : "", r.discovery ? feeLabel(x.card) : ""].filter(Boolean);
     li.innerHTML = `<span class="name">${esc(x.card.name)}</span><span class="n">${mi(x.miles)}</span><div class="bar"></div>
       ${notes.map((n) => `<small>${esc(n.replace(/^./, (c) => c.toUpperCase()))}</small>`).join("")}`;
     li.querySelector(".bar").style.width = `${Math.max(1, (x.miles / max) * 100)}%`;
@@ -104,7 +108,7 @@ async function render() {
     li.innerHTML = `<span class="name muted">${esc(x.card.name)}</span><small>${esc(x.reason)}</small>`;
     ol.appendChild(li);
   }
-  $("rankingBox").hidden = !ol.children.length;
+  $("rankingBox").hidden = ol.children.length < 2;
 }
 
 async function setAmex(value) {

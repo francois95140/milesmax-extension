@@ -182,7 +182,7 @@ export function evaluate(settings, ctx, offers = []) {
     warnings.push("Paie avec le bouton Revolut Pay (pas en saisissant ta carte) pour obtenir le bonus.");
   } else if (best?.offer?.via === "app") {
     warnings.push(best.card.issuer === "revolut"
-      ? "Active l'offre dans l'appli Revolut (RevPoints > Magasins) et ouvre le site depuis l'appli avant de payer."
+      ? "Active l'offre dans l'appli Revolut, rubrique Magasins des RevPoints, et ouvre le site depuis l'appli avant de payer."
       : "Passe par l'appli de ta carte pour obtenir le bonus.");
   } else if (best?.offer?.via === "unknown") {
     warnings.push("Vérifie dans l'appli si le bonus exige de passer par elle.");

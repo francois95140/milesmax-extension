@@ -15,20 +15,21 @@
   <main>
     <section id="sign" class="sign">
       <h1 id="cardName"></h1>
-      <p id="milesLine" class="miles"><span id="miles"></span> miles</p>
+      <p id="milesLine" class="miles"><span id="miles"></span> <small>miles</small></p>
       <p id="amountLine">pour <input id="amount" type="number" min="1" step="1" value="100" aria-label="Montant de l'achat en euros"> €<span id="host"></span></p>
-      <p id="delta"></p>
+      <p id="offerLine"></p>
     </section>
 
     <section id="advice" class="advice"></section>
+    <div id="amexSlot"></div>
 
-    <section id="rankingBox">
-      <h2>Comparaison</h2>
+    <section id="rankingBox" aria-label="Comparaison des cartes">
       <ol id="ranking" class="ranking"></ol>
     </section>
 
-    <section class="site">
-      <div class="row">
+    <details id="siteOptions">
+      <summary>Options pour ce site</summary>
+      <div id="amexRow" class="row">
         <div>Amex acceptée ici ?<small id="amexStatus"></small></div>
         <div class="choice"><button id="amexYes">Oui</button><button id="amexNo">Non</button></div>
       </div>
@@ -36,10 +37,8 @@
         <label for="currency">Devise du site</label>
         <select id="currency"></select>
       </div>
-    </section>
-
     <details id="addOffer">
-      <summary>Ajouter une offre pour ce site</summary>
+      <summary>Ajouter une offre</summary>
       <label>Carte
         <select id="oCard"></select>
       </label>
@@ -70,7 +69,9 @@
       <button id="saveOffer" class="primary">Enregistrer l'offre</button>
     </details>
 
-    <p class="foot">Estimation en miles Flying Blue. Vérifie le taux dans l'appli de ta carte avant de payer.</p>
+    </details>
+
+    <p class="foot">Estimation, à vérifier dans l'appli de ta carte.</p>
   </main>
   <script type="module" src="popup.js"></script>
 </body>

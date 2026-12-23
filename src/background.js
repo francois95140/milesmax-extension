@@ -54,13 +54,12 @@ function noticeFor(r, signals) {
 
 // La police est transmise à la page en données : aucun fichier de l'extension n'est exposé aux sites.
 let fontData = null;
-function loadFonts() {
-  fontData ??= Promise.all([400, 700].map(async (weight) => {
-    const buf = new Uint8Array(await (await fetch(chrome.runtime.getURL(`fonts/b612-${weight}.woff2`))).arrayBuffer());
+function loadFont() {
+  fontData ??= fetch(chrome.runtime.getURL("fonts/hanken-grotesk.woff2")).then(async (res) => {
     let bin = "";
-    for (const c of buf) bin += String.fromCharCode(c);
-    return { weight, data: btoa(bin) };
-  }));
+    for (const c of new Uint8Array(await res.arrayBuffer())) bin += String.fromCharCode(c);
+    return btoa(bin);
+  });
   return fontData;
 }
 
@@ -70,10 +69,10 @@ async function updateBadge(tabId) {
   const { best } = await computeFor(signals);
   if (!best) return chrome.action.setBadgeText({ tabId, text: "" });
   const isAmex = best.card.issuer === "amex";
-  // Jaune = offre active, comme le panneau sur la page.
+  // Teinte bleutée = offre active, comme sur la page ; gris sinon.
   await chrome.action.setBadgeText({ tabId, text: (isAmex ? "AMX" : "REV") + (best.offer ? "+" : "") });
-  await chrome.action.setBadgeBackgroundColor({ tabId, color: best.offer ? "#FFC917" : "#1D1D1B" });
-  await chrome.action.setBadgeTextColor({ tabId, color: best.offer ? "#1D1D1B" : "#FFFFFF" });
+  await chrome.action.setBadgeBackgroundColor({ tabId, color: best.offer ? "#3E5C76" : "#68717A" });
+  await chrome.action.setBadgeTextColor({ tabId, color: "#FFFFFF" });
 }
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
@@ -87,8 +86,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     } else if (msg.type === "getTabResult") {
       const signals = tabState.get(msg.tabId) || { host: hostOf(msg.url), currency: "EUR", amexSeen: false, isCheckout: false };
       sendResponse(await computeFor(signals, msg.extra || {}));
-    } else if (msg.type === "fonts") {
-      sendResponse(await loadFonts().catch(() => []));
+    } else if (msg.type === "font") {
+      sendResponse(await loadFont().catch(() => null));
     } else if (msg.type === "openOptions") {
       chrome.runtime.openOptionsPage();
       sendResponse({ ok: true });
