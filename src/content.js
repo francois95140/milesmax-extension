@@ -76,6 +76,7 @@
   const hostKey = location.hostname.replace(/^www\./, "");
   let ui = null;                            // { root, state }
   let lastData = null;
+  let hiding = false;                       // confirmation de masquage à l'écran
 
   async function getLocal(key) {
     try { return (await chrome.storage.local.get(key))[key] || {}; } catch { return {}; }
@@ -138,7 +139,7 @@
         ${off && !hot ? `<p>L'offre ${brand} (${esc(off.label)}) de ce site te rapporterait moins.</p>` : ""}
         ${d.discovery ? discoveryBody(d) : ""}
         ${d.feeWarning ? `<p>${esc(d.feeWarning)}</p>` : ""}
-        <div class="links">${d.discovery ? `<button data-a="options">J'ai déjà une carte</button>` : ""}<button data-a="hide">Masquer 7 jours</button></div>
+        <div class="links">${d.discovery ? `<button data-a="options">J'ai déjà une carte</button>` : ""}<button data-a="hide">Ne plus afficher ici</button></div>
       </div>`;
   }
 
@@ -212,7 +213,8 @@
         if (a === "collapse") show(lastData, "bubble");
         else if (a === "options") { chrome.runtime.sendMessage({ type: "openOptions" }); show(lastData, "bubble"); }
         else if (a === "expand") show(lastData, "card", true);
-        else if (a === "hide") { setLocal("noticeHidden", hostKey, Date.now() + HIDE_MS); unmount(); }
+        else if (a === "hide") hideHere();
+        else if (a === "undo") unhideHere();
       });
     }
     const key = JSON.stringify([d, mode]);
@@ -222,6 +224,26 @@
     ui.root.innerHTML = render(d, mode, animate);
     if (animate && mode === "card") countUp(d);
   }
+  // Masquage : on le confirme, avec un retour possible, au lieu de disparaître sans explication.
+  function hideHere() {
+    setLocal("noticeHidden", hostKey, Date.now() + HIDE_MS);
+    clearTimeout(ui.timer);
+    ui.key = null;
+    ui.root.querySelector(".card").innerHTML = `<p>Masqué sur ${esc(hostKey)} pendant 7 jours.</p>
+      <p class="note">Pour le réafficher plus tard, clique sur l'icône MilesMax.</p>
+      <div class="links"><button data-a="undo">Annuler</button></div>`;
+    ui.root.querySelector("[data-a=undo]").focus({ preventScroll: true });
+    hiding = true;
+    ui.timer = setTimeout(() => { hiding = false; unmount(); }, 6000);
+  }
+  async function unhideHere() {
+    hiding = false;
+    const m = await getLocal("noticeHidden");
+    delete m[hostKey];
+    try { await chrome.storage.local.set({ noticeHidden: m }); } catch {}
+    if (ui) show(lastData, "card", true);
+  }
+
   function unmount() { if (ui) { clearTimeout(ui.timer); ui.host.remove(); ui = null; } }
 
   function show(d, mode, manual = false) {
@@ -235,6 +257,7 @@
   }
 
   async function onResult(res) {
+    if (hiding) return;
     if (!res || !res.notice) { if (ui && !res?.keep) unmount(); return; }
     const d = res.notice;
     const hidden = (await getLocal("noticeHidden"))[hostKey];
@@ -257,12 +280,17 @@
     if (key === lastKey) return;
     lastKey = key;
     chrome.runtime.sendMessage({ type: "signals", signals }, (res) => {
-      if (chrome.runtime.lastError || !res) return;
+      if (chrome.runtime.lastError || !res) { lastKey = ""; return; }   // pas de réponse : nouvel essai au prochain changement
       onResult(res);
     });
   }
 
   scan();
+  // « Réafficher » depuis la popup ou les réglages : effet immédiat, sans recharger la page.
+  chrome.storage.onChanged.addListener((c, area) => {
+    if (area !== "local" || !c.noticeHidden || ui) return;
+    if (c.noticeHidden.oldValue?.[hostKey] && !c.noticeHidden.newValue?.[hostKey]) { lastKey = ""; scan(); }
+  });
   // Les sites modernes changent de page sans recharger (navigation interne) et chargent
   // leurs logos de cartes en différé : on relit la page au plus toutes les 1,5 s.
   let timer = null, lastUrl = location.href;

@@ -80,7 +80,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg.type === "signals" && sender.tab) {
       const signals = { ...msg.signals, host: hostOf(sender.tab.url) };
       tabState.set(sender.tab.id, signals);
-      await updateBadge(sender.tab.id);
+      await updateBadge(sender.tab.id).catch(() => {});   // onglet préchargé ou fermé : la réponse part quand même
       const r = await computeFor(signals);
       sendResponse({ notice: r.settings.showBubble !== false && r.best ? noticeFor(r, signals) : null });
     } else if (msg.type === "getTabResult") {

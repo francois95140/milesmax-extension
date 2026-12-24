@@ -1,4 +1,4 @@
-import { setAmexOverride, getSettings, saveSettings } from "../src/storage.js";
+import { setAmexOverride, getSettings, saveSettings, getHiddenSites, unhide } from "../src/storage.js";
 import { candidateCards, feeLabel } from "../src/engine.js";
 import { cardLink } from "../src/partners.js";
 
@@ -111,12 +111,24 @@ async function render() {
   $("rankingBox").hidden = ol.children.length < 2;
 }
 
+function hostName() {
+  try { return new URL(tab.url).hostname.replace(/^www\./, ""); } catch { return ""; }
+}
+
 async function setAmex(value) {
   const host = new URL(tab.url).hostname.replace(/^www\./, "");
   await setAmexOverride(host, value);
   await chrome.runtime.sendMessage({ type: "refreshBadge", tabId: tab.id });
   render();
 }
+
+// Panneau masqué sur ce site : on le dit, et on permet de le remettre.
+async function renderHidden() {
+  const end = (await getHiddenSites())[hostName()];
+  $("hiddenLine").hidden = !end;
+  if (end) $("hiddenLine").firstElementChild.textContent = `Panneau masqué ici jusqu'au ${new Date(end).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}`;
+}
+$("unhide").onclick = async () => { await unhide(hostName()); renderHidden(); };
 
 // ---------- Ajout rapide d'une offre ----------
 async function fillCardSelect() {
@@ -175,3 +187,4 @@ $("openOptions").onclick = (e) => { e.preventDefault(); chrome.runtime.openOptio
 [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
 fillCardSelect();
 render();
+renderHidden();

@@ -21,6 +21,19 @@ export async function setAmexOverride(host, value) {
   await chrome.storage.local.set({ amexOverrides });
 }
 
+// Sites où le panneau est masqué : { site: date de fin }. Les masquages terminés sont ignorés.
+export async function getHiddenSites() {
+  const { noticeHidden = {} } = await chrome.storage.local.get("noticeHidden");
+  return Object.fromEntries(Object.entries(noticeHidden).filter(([, end]) => end > Date.now()));
+}
+
+// Réaffiche le panneau sur un site, ou sur tous si aucun site n'est donné.
+export async function unhide(host) {
+  const { noticeHidden = {}, noticeSeen = {} } = await chrome.storage.local.get(["noticeHidden", "noticeSeen"]);
+  for (const h of host ? [host] : Object.keys(noticeHidden)) { delete noticeHidden[h]; delete noticeSeen[h]; }
+  await chrome.storage.local.set({ noticeHidden, noticeSeen });
+}
+
 // Offres du flux partagé (téléchargées par le service worker)
 export async function getFeed() {
   const { feed = { offers: [], fetchedAt: null, error: null } } = await chrome.storage.local.get("feed");

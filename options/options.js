@@ -1,5 +1,5 @@
 import { CARD_PRESETS } from "../src/cards.js";
-import { getSettings, saveSettings, getFeed, getAllOffers } from "../src/storage.js";
+import { getSettings, saveSettings, getFeed, getAllOffers, getHiddenSites, unhide } from "../src/storage.js";
 import { isOfferActive, feeLabel } from "../src/engine.js";
 
 const $ = (id) => document.getElementById(id);
@@ -85,6 +85,13 @@ $("addCustom").onclick = () => {
   save("Carte ajoutée"); renderCards();
 };
 
+async function renderHidden() {
+  const sites = Object.keys(await getHiddenSites());
+  $("hiddenBox").hidden = !sites.length;
+  $("hiddenCount").textContent = `Panneau masqué sur ${sites.join(", ")}.`;
+}
+$("unhideAll").onclick = async () => { await unhide(); renderHidden(); };
+
 async function renderOverrides() {
   const { amexOverrides = {} } = await chrome.storage.local.get("amexOverrides");
   const n = Object.keys(amexOverrides).length;
@@ -169,5 +176,6 @@ $("refreshFeed").onclick = async () => {
 };
 
 renderCards();
+renderHidden();
 renderOverrides();
 renderOffers();
