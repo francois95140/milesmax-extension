@@ -1,47 +1,50 @@
-body { width: 340px; padding: 14px; }
-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-header a { text-decoration: none; color: var(--muted); font-size: 18px; }
+body { width: 340px; padding: 16px 20px 18px; }
+header { display: flex; justify-content: space-between; align-items: center; }
+header a { color: var(--muted); font-size: 13px; text-decoration: none; }
+header a:hover { color: var(--ink); }
 
-.winner { border-radius: 14px; padding: 14px 16px; color: #fff; background: var(--revolut); }
-.winner.amex { background: var(--amex); }
-.winner.empty { background: #fff; color: var(--ink); border: 1px dashed var(--line); }
-.winner .kicker { font-size: 11px; opacity: .75; text-transform: uppercase; letter-spacing: .08em; }
-.winner .title { font-size: 20px; font-weight: 800; margin: 2px 0 4px; }
-.winner .sub { opacity: .9; }
-.winner .warn { margin-top: 8px; background: rgba(255,255,255,.15); border-radius: 8px; padding: 6px 8px; font-size: 12px; }
+.sign { margin-top: 22px; }
+.sign h1 { font-size: 15px; }
+.sign .miles { font-size: 34px; font-weight: 500; line-height: 1.2; letter-spacing: -.02em; margin: 2px 0; font-variant-numeric: tabular-nums; }
+.sign .miles small { font-size: 17px; letter-spacing: 0; color: var(--muted); font-weight: 400; }
+#amountLine, #delta { color: var(--muted); }
+.sign input { width: 52px; padding: 1px 4px; border: 0; border-bottom: 1px solid #B9C0C6; border-radius: 0; color: var(--ink); text-align: center; appearance: textfield; }
+.sign input::-webkit-inner-spin-button { display: none; }
+#offerLine { color: var(--tint); font-weight: 500; margin-top: 10px; }
 
-.ctx { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-top: 12px; }
-.row { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; }
-.label { color: var(--muted); }
-.val { font-weight: 600; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#amount { width: 90px; text-align: right; }
-.btns { display: flex; gap: 6px; margin-top: 6px; }
-.btns button { flex: 1; font-size: 12px; }
+.advice { margin-top: 10px; }
+.advice:empty { display: none; }
+.advice > * + * { margin-top: 12px; }
+.advice .free { margin-top: 18px; }
+.advice .cta { margin-top: 8px; }
 
+.hidden-line { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; padding: 10px 12px; border-radius: 10px; background: var(--soft); font-size: 13px; }
+.hidden-line button { flex: none; background: var(--paper); box-shadow: 0 1px 2px rgba(38,44,51,.16); }
+
+#rankingBox { margin-top: 24px; }
 .ranking { list-style: none; padding: 0; margin: 0; }
-.ranking li { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto auto; background: #fff;
-  border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; }
-.ranking li.top { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
-.ranking li.excluded { opacity: .55; }
-.ranking .name { font-weight: 600; }
-.ranking .meta { grid-column: 1; color: var(--muted); font-size: 12px; }
-.ranking .net { grid-column: 2; grid-row: 1 / span 3; align-self: center; font-weight: 700; font-variant-numeric: tabular-nums; }
-.ranking .net.pos { color: var(--accent); }
-.ranking .net.neg { color: var(--neg); }
-.foot { color: var(--muted); font-size: 11px; margin: 10px 0 0; }
+.ranking li { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; color: var(--muted); }
+.ranking li + li { margin-top: 12px; }
+.ranking .n { font-variant-numeric: tabular-nums; }
+.ranking .top { color: var(--ink); }
+.ranking .bar { grid-column: 1 / -1; height: 3px; margin-top: 5px; min-width: 3px; border-radius: 2px; background: var(--bar); }
+.ranking .top .bar { background: var(--tint); }
+.ranking small { grid-column: 1 / -1; color: var(--muted); font-size: 12px; margin-top: 3px; }
 
-.winner .delta { margin-top: 6px; font-size: 12px; font-weight: 600; }
-.winner .tag { margin-top: 8px; display: inline-block; background: rgba(255,255,255,.18); border-radius: 999px; padding: 3px 9px; font-size: 11px; }
-.winner.has-offer { box-shadow: 0 0 0 3px #0E9F6E; }
-.ranking .tag { grid-column: 1; color: var(--accent); font-size: 11px; font-weight: 600; margin-top: 2px; }
-.offer-form { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-top: 10px; }
-.offer-form summary { cursor: pointer; font-weight: 600; color: var(--accent); }
-.offer-form label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; color: var(--muted); }
-.offer-form input, .offer-form select { width: 150px; }
-button.primary { width: 100%; margin-top: 10px; background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
-.ranking .net small { font-weight: 500; color: var(--muted); font-size: 11px; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+#amexSlot .row { margin-top: 12px; }
+.row small { display: block; color: var(--muted); font-size: 12px; }
+.choice { display: flex; flex: none; padding: 2px; border-radius: 9px; background: var(--soft); }
+.choice button { min-width: 48px; padding: 5px 10px; border-radius: 7px; background: transparent; }
+.choice [aria-pressed=true] { background: var(--paper); box-shadow: 0 1px 2px rgba(38,44,51,.16); font-weight: 500; }
 
-.cta { display: inline-block; margin-top: 8px; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; text-decoration: none; background: #fff; color: var(--ink); }
-.free { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-top: 10px; }
-.free .cta { background: #ECFDF5; color: #065F46; }
-.free small { color: var(--muted); }
+details { margin-top: 22px; }
+summary { cursor: pointer; color: var(--muted); }
+summary:hover { color: var(--ink); }
+details .row { margin-top: 12px; }
+details details { margin-top: 16px; }
+details label:not(.row label) { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; }
+#addOffer input, #addOffer select { width: 158px; }
+details .primary { width: 100%; margin-top: 14px; }
+.error { margin-top: 10px; }
+.foot { margin-top: 16px; color: var(--muted); font-size: 12px; }

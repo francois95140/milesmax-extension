@@ -53,6 +53,10 @@ tests/               Tests du moteur (offres fictives dans tests/fixtures)
 
 Estimations indicatives. Les taux et offres changent souvent et peuvent être personnalisés : vérifie toujours dans l'appli de ta carte avant de payer.
 
+## Design
+
+Blanc, gris doux, et une seule teinte bleutée réservée aux offres actives sur la carte conseillée. Police [Hanken Grotesk](https://github.com/marcologous/hanken-grotesk), sous licence SIL OFL 1.1 (`fonts/OFL.txt`).
+
 ## Licence
 
 [PolyForm Noncommercial 1.0.0](LICENSE) : utilisation, modification et partage libres pour un usage non commercial. Pour un usage commercial, contacte l'auteur.

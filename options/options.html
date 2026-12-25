@@ -2,77 +2,82 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <title>MilesMax – Réglages</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Réglages de MilesMax</title>
+  <link rel="icon" href="../icons/icon32.png">
   <link rel="stylesheet" href="../shared/style.css">
   <link rel="stylesheet" href="options.css">
 </head>
 <body>
+  <header>
+    <div class="brand"><img src="../icons/icon128.png" alt="">MilesMax</div>
+  </header>
   <main>
-    <div class="brand big">Miles<span>Max</span></div>
-    <p class="lead">Coche les cartes que tu as. Sur chaque site, MilesMax te dit laquelle rapporte le plus de miles. Si tu n'en coches aucune, MilesMax compare toutes les cartes et te propose la plus avantageuse.</p>
-
-    <section class="card">
-      <h2>Mes cartes</h2>
-      <div class="cols">
-        <div><h3>Revolut</h3><div id="revolutCards"></div></div>
-        <div><h3>American Express</h3><div id="amexCards"></div></div>
+    <section>
+      <div class="side">
+        <h2>Mes cartes</h2>
+        <p class="muted">Coche celles que tu as. Sans carte cochée, MilesMax les compare toutes et propose la plus avantageuse.</p>
       </div>
-      <div id="customList"></div>
-    </section>
-
-    <section class="card">
-      <h2>Calcul</h2>
-      <label class="field">1 RevPoint = … miles
-        <input id="revolutToMiles" type="number" step="0.05" min="0">
-        <small>Revolut annonce jusqu'à 1:1 selon la compagnie.</small>
-      </label>
-      <label class="field">1 point Amex Membership Rewards = … miles
-        <input id="amexMrToMiles" type="number" step="0.05" min="0">
-        <small>Flying Blue : 5 points = 4 miles, soit 0,8.</small>
-      </label>
-      <label class="check"><input id="revolutOverLimit" type="checkbox"> J'ai dépassé ma limite de change Revolut ce mois-ci (Standard 1 000 €, Plus 3 000 €)</label>
-      <label class="check"><input id="showBubble" type="checkbox"> Afficher une bulle sur la page quand un site a une offre, et au moment de payer</label>
-      <label class="field">Bonus Revolut Pay (multiplicateur)
-        <input id="revolutPayMultiplier" type="number" step="0.5" min="1">
-        <small>Revolut annonce au moins ×2 quand tu paies avec le bouton Revolut Pay. L'extension détecte ce bouton automatiquement.</small>
-      </label>
-    </section>
-
-    <section class="card">
-      <h2>Ajouter une carte personnalisée</h2>
-      <div class="grid">
-        <input id="cName" placeholder="Nom (ex. Amex AF KLM Gold)">
-        <select id="cIssuer"><option value="amex">Amex</option><option value="revolut">Revolut</option><option value="other">Autre</option></select>
-        <input id="cRate" type="number" step="0.05" min="0" placeholder="Miles par €">
-        <input id="cFx" type="number" step="0.1" min="0" placeholder="Frais devise %">
-        <button id="addCustom">Ajouter</button>
+      <div>
+        <h3>Revolut</h3><div id="revolutCards"></div>
+        <h3>American Express<small id="amexFx"></small></h3><div id="amexCards"></div>
+        <div id="customList"></div>
+        <details>
+          <summary>Ajouter une autre carte</summary>
+          <div class="grid">
+            <label>Nom <input id="cName" placeholder="Visa Air Caraïbes"></label>
+            <label>Réseau <select id="cIssuer"><option value="amex">Amex</option><option value="revolut">Revolut</option><option value="other">Autre</option></select></label>
+            <label>Miles par € <input id="cRate" type="number" step="0.05" min="0"></label>
+            <label>Frais hors euro (%) <input id="cFx" type="number" step="0.1" min="0"></label>
+          </div>
+          <p id="customError" class="error" role="alert" hidden></p>
+          <button id="addCustom">Ajouter la carte</button>
+        </details>
       </div>
     </section>
 
-    <section class="card">
-      <h2>Offres et multiplicateurs</h2>
-      <p class="muted">Recopie ici les offres que tu vois dans l'appli Revolut ou Amex. Le plus simple : depuis le site du marchand, clique sur l'extension puis « Ajouter une offre pour ce site ».</p>
-      <table class="offers">
-        <thead><tr><th>Marchand</th><th>Offre</th><th>Condition</th><th>Fin</th><th></th></tr></thead>
-        <tbody id="offersBody"></tbody>
-      </table>
-      <h3 style="margin-top:18px">Flux d'offres partagé</h3>
-      <p class="muted">URL d'un fichier JSON d'offres tenu à jour par toi ou par des partenaires. L'extension le relit toutes les 6 heures. Format : voir <code>offres.json</code> dans le dossier de l'extension (offres publiques intégrées).</p>
-      <div class="feed">
-        <input id="offersFeedUrl" type="url" placeholder="https://…/offres.json">
-        <button id="refreshFeed">Mettre à jour</button>
+    <section>
+      <div class="side"><h2>Sur les sites</h2></div>
+      <div>
+        <label class="check"><input id="showBubble" type="checkbox"><span>Afficher le panneau sur la page<small>Quand un site a une offre, et au moment de payer.</small></span></label>
+        <div class="line" id="hiddenBox"><p id="hiddenCount"></p><button id="unhideAll">Réafficher partout</button></div>
+        <div class="line"><p id="overrideCount"></p><button id="resetOverrides">Effacer mes réponses</button></div>
       </div>
-      <p id="feedStatus" class="muted"></p>
     </section>
 
-    <section class="card">
-      <h2>Avis Amex par site</h2>
-      <p class="muted" id="overrideCount"></p>
-      <button id="resetOverrides">Effacer mes avis Amex</button>
+    <section>
+      <div class="side">
+        <h2>Offres</h2>
+        <p class="muted">Pour en ajouter une, ouvre le site du marchand, clique sur l'icône MilesMax, puis choisis Options pour ce site.</p>
+      </div>
+      <div>
+        <div class="line"><input id="offerSearch" type="search" placeholder="Chercher un marchand" aria-label="Chercher un marchand"><p id="offerCount" class="muted" role="status"></p></div>
+        <div class="scroll">
+          <table class="offers">
+            <thead><tr><th>Marchand</th><th>Offre</th><th>Comment l'obtenir</th><th></th></tr></thead>
+            <tbody id="offersBody"></tbody>
+          </table>
+        </div>
+        <details>
+          <summary>Recevoir les offres depuis une adresse web</summary>
+          <p class="muted">Adresse d'un fichier JSON au même format que <code>offres.json</code>. Il est relu toutes les 6 heures.</p>
+          <div class="line"><input id="offersFeedUrl" type="url" placeholder="https://exemple.fr/offres.json" aria-label="Adresse du fichier d'offres"><button id="refreshFeed">Mettre à jour</button></div>
+          <p id="feedStatus" class="muted" role="status"></p>
+        </details>
+      </div>
     </section>
 
-    <p id="saved" class="saved">Enregistré ✓</p>
+    <section>
+      <div class="side"><h2>Calcul des miles</h2></div>
+      <div>
+        <label class="field"><span>Miles pour 1 RevPoint<small>Jusqu'à 1 selon la compagnie.</small></span><input id="revolutToMiles" type="number" step="0.05" min="0"></label>
+        <label class="field"><span>Miles pour 1 point Amex<small>Flying Blue donne 4 miles pour 5 points, soit 0,8.</small></span><input id="amexMrToMiles" type="number" step="0.05" min="0"></label>
+        <label class="field"><span>Multiplicateur Revolut Pay<small>Appliqué quand le bouton est présent sur la page. Revolut annonce au moins ×2.</small></span><input id="revolutPayMultiplier" type="number" step="0.5" min="1"></label>
+        <label class="check"><input id="revolutOverLimit" type="checkbox"><span>J'ai dépassé ma limite de change Revolut ce mois-ci<small>1 000 € en Standard, 3 000 € en Plus.</small></span></label>
+      </div>
+    </section>
   </main>
+  <p id="saved" class="saved" role="status"></p>
   <script type="module" src="options.js"></script>
 </body>
 </html>
